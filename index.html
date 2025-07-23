@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alfabetização PE 2024 - Dashboard Interativo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #024796;
+            --primary-orange: #ff6b35;
+            --light-gray: #f8f9fa;
+            --dark-text: #333;
+            --light-text: #666;
+            --positive-green: #10b981;
+            --negative-red: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--light-gray);
+            color: var(--dark-text);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #0367d8 100%);
+            color: white;
+            padding: 2rem 1rem 5rem;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(2, 71, 150, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo-container {
+            margin-bottom: 1rem;
+        }
+
+        .logo {
+            max-height: 50px;
+            filter: brightness(0) invert(1);
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .content-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-top: -3.5rem;
+            position: relative;
+            z-index: 3;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border-top: 4px solid var(--primary-orange);
+            animation: slideUp 0.6s ease-out forwards;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .stat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-blue);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .stat-label {
+            color: var(--light-text);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .controls {
+            margin: 0 auto 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 1rem 3rem 1rem 1.5rem;
+            border: 2px solid #e0e7ff;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 4px 20px rgba(2, 71, 150, 0.2);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary-blue);
+            font-size: 1.2rem;
+        }
+
+        .filter-select {
+            padding: 1rem 1.5rem;
+            border: 2px solid #e0e7ff;
+            border-radius: 50px;
+            background: white;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23024796' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            padding-right: 3rem;
+        }
+
+        .ranking-container {
+            margin: 0 auto;
+            padding-bottom: 4rem;
+        }
+        
+        .ranking-header, .ranking-item {
+            display: grid;
+            grid-template-columns: 50px 1fr 100px 100px 110px;
+            gap: 1rem;
+            align-items: center;
+            padding: 1rem 1.5rem;
+        }
+
+        .ranking-header {
+            background: var(--primary-blue);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 15px 15px 0 0;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(2, 71, 150, 0.3);
+        }
+
+        .ranking-list {
+            background: white;
+            border-radius: 0 0 15px 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .ranking-item {
+            border-bottom: 1px solid #f0f0f0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .ranking-item:hover {
+            background-color: #f8faff;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            z-index: 2;
+            position: relative;
+        }
+
+        .ranking-item:last-child {
+            border-bottom: none;
+        }
+
+        .position {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-blue);
+            text-align: center;
+        }
+
+        .position.top-3 {
+            color: var(--primary-orange);
+            font-size: 1.5rem;
+        }
+
+        .municipality-name {
+            font-weight: 600;
+            color: var(--dark-text);
+            font-size: 1.1rem;
+        }
+
+        .percentage {
+            font-weight: bold;
+            text-align: center;
+        }
+        .percentage-2024 {
+            color: var(--primary-blue);
+            font-size: 1.1rem;
+        }
+        .percentage-2023 {
+            color: var(--light-text);
+        }
+
+        .evolution {
+            font-weight: bold;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+        }
+
+        .evolution.positive { color: var(--positive-green); }
+        .evolution.negative { color: var(--negative-red); }
+
+        .city-comparison-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin: 2rem auto 4rem;
+        }
+
+        .city-comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .city-card {
+            border: 1px solid #e0e7ff;
+            border-radius: 15px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .city-card h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+        
+        .city-card .rank {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--light-text);
+        }
+
+        .city-card .percent-2024 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--dark-text);
+        }
+
+        .comparison-bar-container {
+            width: 100%;
+            background-color: #e0e7ff;
+            border-radius: 8px;
+            height: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .bar-2023 {
+            background-color: #a5b4fc;
+            height: 100%;
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 1;
+            transition: width 0.5s ease-in-out;
+        }
+
+        .bar-2024 {
+            background-color: var(--primary-orange);
+            height: 100%;
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 2;
+            transition: width 0.5s ease-in-out;
+        }
+        
+        .bar-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+        
+        .bar-labels span:first-child { color: #a5b4fc; }
+        .bar-labels span:last-child { color: var(--primary-orange); }
+
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 2.5rem;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 700px;
+            position: relative;
+            animation: slideIn 0.4s ease-out;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .close {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            color: #aaa;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        .close:hover { color: var(--primary-blue); }
+
+        .loading, .no-results {
+            text-align: center;
+            padding: 4rem;
+            color: var(--light-text);
+            font-size: 1.2rem;
+        }
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary-blue);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        .highlight {
+            animation: highlight-anim 2s ease-out;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--light-text);
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 2rem;
+        }
+        
+        footer a {
+            color: var(--primary-blue);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-50px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes highlight-anim {
+            0%, 100% { background-color: transparent; }
+            50% { background-color: rgba(255, 107, 53, 0.15); }
+        }
+
+        @media (max-width: 768px) {
+            .controls { flex-direction: column; align-items: stretch; }
+            .ranking-header { display: none; }
+            .ranking-item {
+                grid-template-columns: 40px 1fr 80px;
+                gap: 1rem;
+                padding: 1rem;
+            }
+            .percentage-2023, .evolution { display: none; }
+            .municipality-name { font-size: 1rem; }
+            .stats-overview { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-container">
+                <img src="https://jamildo.com/media/uploads/logojamildo.png" alt="Logo Jamildo.com" class="logo">
+            </div>
+            <h1>Alfabetização em Pernambuco</h1>
+            <p class="subtitle">Ranking Interativo dos Municípios - 2024</p>
+        </div>
+    </header>
+
+    <main class="content-wrapper">
+        <div class="stats-overview">
+            <div class="stat-card">
+                <span class="stat-number" id="totalMunicipios">-</span>
+                <span class="stat-label">Municípios</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="mediaGeral">-</span>
+                <span class="stat-label">Média Geral 2024</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="maiorPercentual">-</span>
+                <span class="stat-label">Melhor Desempenho</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="evolucaoMedia">-</span>
+                <span class="stat-label">Evolução Média</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" placeholder="Buscar município...">
+                <span class="search-icon">🔍</span>
+            </div>
+            <select class="filter-select" id="evolutionFilter">
+                <option value="all">Toda Evolução</option>
+                <option value="positive">Positiva</option>
+                <option value="negative">Negativa</option>
+            </select>
+            <select class="filter-select" id="percentageFilter">
+                <option value="all">Todo Percentual</option>
+                <option value="above80">Acima de 80%</option>
+                <option value="60to80">Entre 60% e 80%</option>
+                <option value="below60">Abaixo de 60%</option>
+            </select>
+        </div>
+
+        <div class="city-comparison-container" id="cityComparisonView">
+             <h2 style="text-align: center; color: var(--primary-blue); margin-bottom: 1.5rem; font-size: 1.75rem; font-weight: 800;">Análise dos Grandes Centros Urbanos</h2>
+             <div id="cityComparisonGrid" class="city-comparison-grid">
+                <!-- City cards will be injected here by JavaScript -->
+             </div>
+        </div>
+
+        <div class="ranking-container" id="listView">
+            <div class="ranking-header">
+                <span>Pos.</span>
+                <span>Município</span>
+                <span class="percentage-col">2023</span>
+                <span class="percentage-col">2024</span>
+                <span class="evolution-col">Evolução</span>
+            </div>
+            <div class="ranking-list" id="rankingList">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Carregando dados...
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="municipalityModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Desenvolvido com base nos dados de alfabetização de Pernambuco.</p>
+        <p>Uma visualização interativa por <a href="https://jamildo.com.br/" target="_blank">Jamildo.com</a></p>
+    </footer>
+
+    <script>
+    class AlphabetizationDashboard {
+        constructor() {
+            this.data = [];
+            this.filteredData = [];
+            this.init();
+        }
+
+        init() {
+            this.setupEventListeners();
+            this.loadData();
+        }
+
+        loadData() {
+            const csvData = `NOME DO MUNICÍPIO,PERCENTUAL DE ALUNOS ALFABETIZADOS - 2023 (1),PERCENTUAL DE ALUNOS ALFABETIZADOS - 2024 (1)
+NO_MUNICIPIO,PC_ALUNO_ALFABETIZADO_2023,PC_ALUNO_ALFABETIZADO_2024
+Carnaubeira da Penha,"84,3",100
+Machados,"86,9","96,75"
+Cumaru,"76,4","95,06"
+Panelas,"76,8","94,53"
+Solidão,"74,6","93,99"
+Carnaíba,"91,8","92,5"
+Salgadinho,"93,4","92,16"
+Orobó,"61,2","91,54"
+Rio Formoso,"93,3","90,91"
+Ingazeira,"78,6","89,89"
+Itapetim,"65,3","89,12"
+Cupira,78,"88,96"
+"Santa Cruz da Baixa Verde","75,4","87,09"
+Quixaba,"80,3","87,04"
+"Barra de Guabiraba","80,8","86,54"
+"Lagoa dos Gatos","70,9","86,35"
+Brejão,67,"86,18"
+Calumbi,"74,4","86,03"
+"Buenos Aires",63,"85,53"
+"Lagoa do Ouro","72,6","85,39"
+Casinhas,"79,5","84,85"
+Custódia,"82,1","84,57"
+Iguaracy,"72,6","83,67"
+Dormentes,"64,9","83,37"
+"Feira Nova","85,7","83,27"
+Itapissuma,"77,7","82,95"
+"Vertente do Lério","83,7","82,94"
+Tuparetama,"77,1","82,52"
+Iati,"66,3","82,26"
+Macaparana,"72,6","81,95"
+Jaqueira,"57,7","81,67"
+Xexéu,"62,7","81,33"
+Sairé,"67,7","81,01"
+Triunfo,"82,7","80,64"
+Bonito,"56,7","79,75"
+Inajá,"54,4","79,72"
+"Santa Terezinha","68,3","79,68"
+"Belém de Maria","71,2","79,67"
+"Lagoa de Itaenga","70,3","79,42"
+Brejinho,"71,5","79,05"
+Saloá,"58,1","78,66"
+"Serra Talhada","76,1","77,92"
+Timbaúba,"74,1","77,57"
+Gameleira,"58,5","77,37"
+Betânia,"70,5","76,97"
+Passira,"74,9","76,23"
+Terezinha,"68,3","76,08"
+"João Alfredo",57,"75,79"
+Salgueiro,"72,7","75,54"
+Sirinhaém,"71,7","75,41"
+Tacaratu,"66,8","75,34"
+"São José do Egito","72,1","75,17"
+Tracunhaém,"69,6","75,1"
+"São Joaquim do Monte","62,3","74,95"
+Correntes,"61,3","74,93"
+"São Benedito do Sul","71,1","74,83"
+"Terra Nova","62,9","74,79"
+"Frei Miguelinho","68,1","74,67"
+Cortês,"70,4","74,62"
+Petrolina,"71,1","70,25"
+"Afogados da Ingazeira","71,1","74,48"
+Ipubi,"63,4","74,46"
+"Santa Maria do Cambucá","65,2","74,42"
+Arcoverde,"68,8","74,38"
+Garanhuns,"70,7","74,3"
+Capoeiras,"63,2","74,25"
+"Bom Jardim","63,5","74,01"
+Trindade,"63,8","73,98"
+"Santa Cruz","66,7","73,97"
+Tabira,"67,6","73,95"
+Verdejante,"62,3","73,88"
+Jucati,"60,3","73,83"
+Jupi,"60,8","73,82"
+"Camocim de São Félix","64,2","73,7"
+Tupanatinga,"59,9","73,63"
+Flores,"65,5","73,5"
+Vicência,"65,8","73,46"
+Granito,"60,2","73,43"
+"Riacho das Almas","62,4","73,39"
+Altinho,"64,9","73,36"
+Jatobá,"62,4","73,33"
+"Lagoa Grande","63,6","73,26"
+Limoeiro,"66,8","73,15"
+Igarassu,"68,3","73,06"
+Camutanga,"64,8","72,99"
+Paranatama,"59,7","72,91"
+"Glória do Goitá","66,3","72,85"
+Petrolândia,"64,2","72,75"
+Paudalho,"67,4","72,69"
+Sanharó,"63,2","72,62"
+Ribeirão,"66,5","72,55"
+Canhotinho,"62,9","72,52"
+Palmares,"66,1","72,46"
+Pesqueira,"65,2","72,43"
+"Santa Maria da Boa Vista","62,4","72,39"
+Poção,"61,3","72,3"
+Ipojuca,"64,1","72,15"
+Agrestina,"64,1","72,09"
+"São Bento do Una",64,"71,97"
+Toritama,"63,9","71,8"
+Cachoeirinha,"63,6","71,59"
+"Chã de Alegria","63,3","71,28"
+Cedro,"63,1","71,12"
+"Belém de São Francisco","62,6","70,62"
+Ibirajuba,"62,4","70,42"
+Angelim,"62,4","70,41"
+Olinda,"62,3","62,29"
+Ibimirim,"61,8","69,76"
+Cabrobó,"61,2","69,21"
+"Bom Conselho","60,7","68,74"
+Jurema,"60,6","68,64"
+"São José do Belmonte","60,4","68,42"
+Afrânio,"59,9","67,87"
+"Lagoa do Carro","59,8","67,78"
+"Águas Belas","59,8","67,77"
+Serrita,"59,7","67,7"
+"Taquaritinga do Norte","59,6","67,64"
+Palmeirina,"59,4","67,45"
+Venturosa,"59,3","67,29"
+Carpina,"59,2","67,18"
+Parnamirim,"58,9","66,91"
+Surubim,"58,7","66,71"
+Itaíba,"58,6","66,6"
+"Chã Grande","58,5","66,51"
+Maraial,"58,5","66,48"
+Caruaru,"55","58,37"
+Quipapá,"48,1","58,1"
+Mirandiba,"35,5","57,83"
+Camaragibe,"58,7","57,57"
+Lajedo,"47,7","57,42"
+Itaquitinga,"48,3","57,35"
+Caetés,"45,8","57,25"
+Tamandaré,"44,9","57,18"
+"Nazaré da Mata","54,7","56,96"
+Moreilândia,"44,2","56,94"
+Vertentes,"55,1","56,85"
+Bezerros,"51,5","56,84"
+Sertânia,"59,1","56,65"
+"Santa Cruz do Capibaribe","52,8","55,94"
+"Água Preta","61,1","55,57"
+Paulista,"51,2","55,54"
+Buíque,"52,5","55,5"
+Amaraji,"68,7","55,29"
+Exu,"56,7","55,21"
+"Jaboatão dos Guararapes","57,3","54,98"
+Pedra,47,"54,87"
+"São João","60,8","54,47"
+Recife,"62,4","54,36"
+Alagoinha,"42,9","53,87"
+Araçoiaba,"45,7","53,49"
+"São Lourenço da Mata","50,1","53,32"
+"São Caitano","51,7","53,17"
+"Santa Filomena","51,8","53,14"
+Barreiros,"50,2","53,05"
+Manari,"44,6","52,89"
+Araripina,"51,3","52,06"
+Floresta,"53,7","51,67"
+Orocó,"49,1","50,86"
+"Cabo de Santo Agostinho","51,6","50,72"
+"Vitória de Santo Antão","52,5","50,66"
+"Ilha de Itamaracá","53,6","50,6"
+Primavera,"50,4","50,41"
+"Brejo da Madre de Deus","51,7","48,73"
+Itacuruba,"48,1","48,57"
+"Joaquim Nabuco","52,9","47,34"
+Bodocó,"49,7","47,32"
+"Abreu e Lima","53,8","46,4"
+Goiana,"49,3","45,89"
+Tacaimbó,"48,6","43,99"
+"Belo Jardim","49,7","43,93"
+Moreno,"53,4","43,93"
+Itambé,"48,6","43,31"
+Condado,"45,6","43,24"
+Gravatá,"42,3","43,1"
+"São Vicente Férrer","48,6","42,6"
+Ferreiros,"51,8","41,36"
+Calçado,"51,7","40,68"
+Pombos,"51,6","40,45"
+"São José da Coroa Grande","51,5","39,24"
+Aliança,"51,4","39,22"
+Jataúba,"51,3","37,15"
+Ouricuri,"51,2","30,78"
+Escada,"51,1","30,48"
+Catende,"51","21,83"
+`;
+
+            try {
+                this.parseCSV(csvData);
+                this.calculateStats();
+                this.renderDashboard();
+            } catch (error) {
+                console.error("Failed to parse data:", error);
+                document.getElementById('rankingList').innerHTML = `<div class="no-results">Erro ao processar os dados. Verifique o console para mais detalhes.</div>`;
+            }
+        }
+
+        parseCSV(csvData) {
+            const lines = csvData.trim().split(/\r?\n/);
+            const rawData = lines.slice(2).map(line => {
+                if (!line) return null;
+                const values = this.parseCSVLine(line);
+                
+                if (values.length < 3) return null;
+
+                const name = values[0].replace(/"/g, '');
+                const p2023 = parseFloat(String(values[1]).replace(/"/g, '').replace(',', '.'));
+                const p2024 = parseFloat(String(values[2]).replace(/"/g, '').replace(',', '.'));
+
+                if (isNaN(p2024) || !name) return null;
+                
+                return {
+                    municipality: name,
+                    percentage2023: p2023,
+                    percentage2024: p2024,
+                    evolution: !isNaN(p2023) ? p2024 - p2023 : 0,
+                };
+            }).filter(item => item !== null);
+
+            this.data = rawData;
+
+            this.data.sort((a, b) => b.percentage2024 - a.percentage2024);
+            
+            this.data.forEach((item, index) => {
+                item.position = index + 1;
+            });
+
+            this.filteredData = [...this.data];
+        }
+        
+        parseCSVLine(line) {
+            return line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(v => v.trim());
+        }
+
+        calculateStats() {
+            if (this.data.length === 0) return;
+
+            const total = this.data.length;
+            const avgPercentage = this.data.reduce((sum, item) => sum + item.percentage2024, 0) / total;
+            const maxPercentage = Math.max(...this.data.map(item => item.percentage2024));
+            const avgEvolution = this.data.reduce((sum, item) => sum + (item.evolution || 0), 0) / total;
+
+            document.getElementById('totalMunicipios').textContent = total;
+            document.getElementById('mediaGeral').textContent = avgPercentage.toFixed(1) + '%';
+            document.getElementById('maiorPercentual').textContent = maxPercentage.toFixed(1) + '%';
+            document.getElementById('evolucaoMedia').textContent = (avgEvolution > 0 ? '+' : '') + avgEvolution.toFixed(1) + ' p.p.';
+        }
+
+        setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', () => this.applyFilters());
+            document.getElementById('evolutionFilter').addEventListener('change', () => this.applyFilters());
+            document.getElementById('percentageFilter').addEventListener('change', () => this.applyFilters());
+            
+            const modal = document.getElementById('municipalityModal');
+            modal.querySelector('.close').addEventListener('click', () => modal.style.display = 'none');
+            window.addEventListener('click', (event) => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+
+        applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const evolution = document.getElementById('evolutionFilter').value;
+            const percentage = document.getElementById('percentageFilter').value;
+
+            this.filteredData = this.data.filter(item => {
+                const nameMatch = item.municipality.toLowerCase().includes(searchTerm);
+
+                const evolutionMatch = (evolution === 'all') ||
+                                       (evolution === 'positive' && item.evolution > 0) ||
+                                       (evolution === 'negative' && item.evolution < 0);
+
+                const percentageMatch = (percentage === 'all') ||
+                                        (percentage === 'above80' && item.percentage2024 >= 80) ||
+                                        (percentage === '60to80' && item.percentage2024 >= 60 && item.percentage2024 < 80) ||
+                                        (percentage === 'below60' && item.percentage2024 < 60);
+
+                return nameMatch && evolutionMatch && percentageMatch;
+            });
+
+            this.renderDashboard();
+            
+            if (searchTerm && this.filteredData.length > 0) {
+                const firstMatchElement = document.querySelector(`[data-municipality="${this.filteredData[0].municipality}"]`);
+                if (firstMatchElement) {
+                    firstMatchElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstMatchElement.classList.add('highlight');
+                    setTimeout(() => firstMatchElement.classList.remove('highlight'), 2000);
+                }
+            }
+        }
+
+        renderDashboard() {
+            this.renderList();
+            this.renderCityComparison();
+        }
+
+        renderList() {
+            const container = document.getElementById('rankingList');
+            if (this.filteredData.length === 0) {
+                container.innerHTML = '<div class="no-results">Nenhum município encontrado com os filtros aplicados.</div>';
+                return;
+            }
+
+            container.innerHTML = this.filteredData.map(item => {
+                const evolutionClass = item.evolution > 0 ? 'positive' : (item.evolution < 0 ? 'negative' : '');
+                const evolutionSign = item.evolution > 0 ? '+' : '';
+                const evolutionIcon = item.evolution > 0 ? '▲' : (item.evolution < 0 ? '▼' : '–');
+                const positionClass = item.position <= 3 ? 'top-3' : '';
+
+                return `
+                <div class="ranking-item" onclick="dashboard.showMunicipalityDetails('${item.municipality}')" data-municipality="${item.municipality}">
+                    <span class="position ${positionClass}">${item.position}º</span>
+                    <span class="municipality-name">${item.municipality}</span>
+                    <span class="percentage percentage-2023">${isNaN(item.percentage2023) ? '-' : item.percentage2023.toFixed(1) + '%'}</span>
+                    <span class="percentage percentage-2024">${item.percentage2024.toFixed(1)}%</span>
+                    <span class="evolution ${evolutionClass}">
+                        ${evolutionIcon} ${evolutionSign}${item.evolution.toFixed(1)}
+                    </span>
+                </div>
+                `;
+            }).join('');
+        }
+
+        renderCityComparison() {
+            const container = document.getElementById('cityComparisonGrid');
+            const targetCities = ['Recife', 'Caruaru', 'Petrolina', 'Olinda', 'Paulista', 'Jaboatão dos Guararapes'];
+            const cityData = this.data.filter(d => targetCities.includes(d.municipality));
+
+            if(cityData.length === 0) {
+                container.innerHTML = '<div class="no-results">Dados para as cidades principais não encontrados.</div>';
+                return;
+            }
+
+            container.innerHTML = cityData
+                .sort((a, b) => a.position - b.position)
+                .map(city => {
+                const evolutionClass = city.evolution > 0 ? 'positive' : (city.evolution < 0 ? 'negative' : '');
+                const evolutionSign = city.evolution > 0 ? '+' : '';
+                const evolutionIcon = city.evolution > 0 ? '▲' : (city.evolution < 0 ? '▼' : '–');
+                
+                return `
+                    <div class="city-card">
+                        <div>
+                            <h3>${city.municipality}</h3>
+                            <span class="rank">${city.position}ª Posição no Estado</span>
+                        </div>
+                        <div class="percent-2024">${city.percentage2024.toFixed(1)}%</div>
+                        <div>
+                            <div class="comparison-bar-container">
+                                <div class="bar-2023" style="width: ${city.percentage2023}%;"></div>
+                                <div class="bar-2024" style="width: ${city.percentage2024}%;"></div>
+                            </div>
+                            <div class="bar-labels">
+                                <span>'23: ${isNaN(city.percentage2023) ? '-' : city.percentage2023.toFixed(1)}%</span>
+                                <span class="evolution ${evolutionClass}">${evolutionIcon} ${evolutionSign}${city.evolution.toFixed(1)} p.p.</span>
+                                <span>'24: ${city.percentage2024.toFixed(1)}%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+
+        showMunicipalityDetails(municipalityName) {
+            const data = this.data.find(d => d.municipality === municipalityName);
+            if (!data) return;
+
+            const modal = document.getElementById('municipalityModal');
+            const content = document.getElementById('modalContent');
+            
+            const evolutionClass = data.evolution > 0 ? 'positive' : (data.evolution < 0 ? 'negative' : '');
+            const evolutionSign = data.evolution > 0 ? '+' : '';
+            const evolutionIcon = data.evolution > 0 ? '▲' : (data.evolution < 0 ? '▼' : '–');
+
+            content.innerHTML = `
+                <h2 style="color: var(--primary-blue); margin-bottom: 1rem;">${data.municipality}</h2>
+                <p style="font-size: 1.5rem; font-weight: bold; margin-bottom: 2rem;">
+                    Posição no Ranking: <span style="color: var(--primary-orange);">${data.position}º</span>
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; text-align: center; margin-bottom: 2rem;">
+                    <div>
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--primary-blue);">${data.percentage2024.toFixed(1)}%</div>
+                        <div style="color: var(--light-text);">Alfabetizados em 2024</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--light-text);">${isNaN(data.percentage2023) ? '-' : data.percentage2023.toFixed(1) + '%'}</div>
+                        <div style="color: var(--light-text);">Alfabetizados em 2023</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; font-weight: bold;" class="${evolutionClass}">${evolutionIcon} ${evolutionSign}${data.evolution.toFixed(1)} p.p.</div>
+                        <div style="color: var(--light-text);">Evolução</div>
+                    </div>
+                </div>
+                <div style="height: 250px;"><canvas id="modalChart"></canvas></div>
+            `;
+            
+            modal.style.display = 'block';
+
+            new Chart(document.getElementById('modalChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['2023', '2024'],
+                    datasets: [{
+                        label: '% de Alunos Alfabetizados',
+                        data: [data.percentage2023, data.percentage2024],
+                        backgroundColor: ['rgba(255, 107, 53, 0.7)', 'rgba(2, 71, 150, 0.8)'],
+                        borderColor: ['rgba(255, 107, 53, 1)', 'rgba(2, 71, 150, 1)'],
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, max: 100 } }
+                }
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const dashboard = new AlphabetizationDashboard();
+    });
+    </script>
+</body>
+</html>
